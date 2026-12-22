@@ -1,0 +1,98 @@
+{
+  "separable": {
+    "epochs": 2,
+    "accuracy": 1.0,
+    "sklearn_accuracy": 1.0
+  },
+  "xor": {
+    "epochs": 100,
+    "accuracy": 0.5,
+    "sklearn_accuracy": 0.5,
+    "mistakes_last_10_epochs": [
+      36,
+      33,
+      46,
+      44,
+      34,
+      37,
+      41,
+      35,
+      39,
+      48
+    ]
+  },
+  "difficulty": {
+    "0.6": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "0.5": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2
+    ],
+    "0.4": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2
+    ],
+    "0.35": [
+      28,
+      2,
+      2,
+      4,
+      2,
+      2,
+      "not separable",
+      2,
+      3,
+      2
+    ],
+    "0.3": [
+      "not separable",
+      3,
+      4,
+      2,
+      9,
+      5,
+      "not separable",
+      14,
+      2,
+      2
+    ],
+    "0.25": [
+      "not separable",
+      "slow (separable)",
+      11,
+      "not separable",
+      "not separable",
+      35,
+      "not separable",
+      "not separable",
+      269,
+      4
+    ]
+  }
+}

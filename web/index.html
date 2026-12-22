@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Perceptron Playground</title>
+<style>
+  body { margin: 0; background: #fbf8ff; color: #3b2f4a; font: 16px/1.5 "Nunito", ui-rounded, system-ui, sans-serif; }
+  .wrap { width: min(980px, 95vw); margin: 22px auto; display: grid; grid-template-columns: 466px 1fr; gap: 20px; }
+  .card { background: #fff; border: 2px solid #ece5f6; border-radius: 26px; padding: 20px; box-shadow: 0 10px 30px #e2d8f055; }
+  h1 { margin: 0; font-size: 26px; } h1 .r { color: #ff6b6b; } h1 .b { color: #4d96ff; }
+  .sub { margin: 2px 0 12px; color: #9a8fae; font-size: 14px; }
+  canvas { display: block; border-radius: 18px; border: 2px solid #efe9f7; cursor: crosshair; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; font-weight: 800; border: 2px solid transparent; border-radius: 14px; padding: 8px 14px; cursor: pointer; background: #f1ecf8; color: #3b2f4a; }
+  button.on { border-color: #3b2f4a; } button.go { background: #7b61ff; color: #fff; }
+  .red { background: #ffe3e3; } .blue { background: #e1edff; }
+  .status { font-size: 19px; font-weight: 800; min-height: 60px; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .num { border: 2px solid #efe9f7; border-radius: 14px; padding: 8px; text-align: center; }
+  .num b { display: block; font: 700 22px ui-monospace, monospace; } .num span { font-size: 12px; color: #9a8fae; }
+  h2 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #9a8fae; margin: 16px 0 6px; }
+  #curve { width: 100%; height: 120px; border: 2px solid #efe9f7; border-radius: 14px; cursor: default; }
+  .muted { color: #9a8fae; font-size: 13px; }
+  code { background: #f4effa; padding: 1px 5px; border-radius: 6px; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } #plot { width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>Perceptron <span class="r">Play</span><span class="b">ground</span></h1>
+    <p class="sub">place <b style="color:#ff6b6b">red</b> and <b style="color:#4d96ff">blue</b> dots · train · can one straight line split them?</p>
+    <canvas id="plot" width="420" height="420"></canvas>
+    <div class="row">
+      <button class="red on" id="pickR">🔴 Red dots</button>
+      <button class="blue" id="pickB">🔵 Blue dots</button>
+      <button id="blobs">✨ Easy example</button>
+      <button id="xor">🧩 XOR puzzle</button>
+      <button id="clear">🧽 Clear</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="row" style="margin-top:0">
+      <button class="go" id="train">▶ Train</button>
+      <button id="epoch">+1 epoch</button>
+      <button id="reset">↺ Forget</button>
+    </div>
+    <h2>Status</h2>
+    <div class="status" id="status"></div>
+    <div class="nums">
+      <div class="num"><b id="ep">0</b><span>epochs</span></div>
+      <div class="num"><b id="mis">—</b><span>mistakes last epoch</span></div>
+    </div>
+    <h2>Mistakes per epoch</h2>
+    <canvas id="curve" width="460" height="120"></canvas>
+    <h2>How it learns</h2>
+    <p class="muted">For each dot it guesses <code>blue if w₁x + w₂y + b &gt; 0</code>. When it's wrong, it nudges the line toward that dot: <code>w += (target − guess)·dot</code>. If any straight line can split the colours, it is <b>guaranteed</b> to find one (Rosenblatt, 1958). Try the <b>XOR puzzle</b>: no straight line works, so it never stops making mistakes — that limitation is why neural networks need hidden layers.</p>
+  </section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const cv = $("#plot"), ctx = cv.getContext("2d");
+let pts = [], w = [0, 0], b = 0, epochs = 0, mistakes = [], color = 0, running = false;
+const S = 420;
+const guess = ([x, y]) => (w[0] * x + w[1] * y + b > 0 ? 1 : 0);
+function epoch() {
+  if (!pts.length) return 0;
+  let wrong = 0;
+  const order = pts.map((_, i) => i).sort(() => Math.random() - 0.5);
+  for (const i of order) {
+    const [x, y, t] = pts[i], g = guess([x, y]);
+    if (g !== t) { w[0] += 0.1 * (t - g) * x; w[1] += 0.1 * (t - g) * y; b += 0.1 * (t - g); wrong++; }
+  }
+  epochs++; mistakes.push(wrong); if (mistakes.length > 300) mistakes.shift();
+  return wrong;
+}
+function draw() {
+  const img = ctx.createImageData(S, S);
+  for (let py = 0; py < S; py += 1) for (let px = 0; px < S; px += 1) {
+    const x = px / S, y = 1 - py / S, side = w[0] || w[1] || b ? guess([x, y]) : -1, k = (py * S + px) * 4;
+    const c = side === 1 ? [232, 241, 255] : side === 0 ? [255, 236, 236] : [253, 251, 255];
+    img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (Math.abs(w[1]) > 1e-9 || Math.abs(w[0]) > 1e-9) {
+    ctx.strokeStyle = "#3b2f4a"; ctx.lineWidth = 3; ctx.beginPath();
+    if (Math.abs(w[1]) > 1e-9) { ctx.moveTo(0, S - S * (-b / w[1])); ctx.lineTo(S, S - S * (-(w[0] + b) / w[1])); }
+    else { const x = -b / w[0]; ctx.moveTo(x * S, 0); ctx.lineTo(x * S, S); }
+    ctx.stroke();
+  }
+  for (const [x, y, t] of pts) {
+    const wrong = (w[0] || w[1] || b) && guess([x, y]) !== t;
+    ctx.fillStyle = t ? "#4d96ff" : "#ff6b6b"; ctx.beginPath(); ctx.arc(x * S, S - y * S, 7, 0, 7); ctx.fill();
+    ctx.lineWidth = wrong ? 3 : 2; ctx.strokeStyle = wrong ? "#3b2f4a" : "#fff"; ctx.stroke();
+  }
+  // curve
+  const c2 = $("#curve").getContext("2d"), W = 460, H = 120; c2.clearRect(0, 0, W, H);
+  if (mistakes.length > 1) {
+    const mx = Math.max(...mistakes, 1);
+    c2.strokeStyle = "#7b61ff"; c2.lineWidth = 2.5; c2.beginPath();
+    mistakes.forEach((m, i) => { const x = 8 + i * (W - 16) / (mistakes.length - 1), y = H - 8 - (H - 16) * m / mx; i ? c2.lineTo(x, y) : c2.moveTo(x, y); });
+    c2.stroke();
+  }
+  $("#ep").textContent = epochs;
+  $("#mis").textContent = mistakes.length ? mistakes[mistakes.length - 1] : "—";
+  const st = $("#status"), last = mistakes[mistakes.length - 1];
+  const both = pts.some((p) => p[2] === 0) && pts.some((p) => p[2] === 1);
+  if (!both) { st.textContent = "👆 add some red AND some blue dots"; st.style.color = "#3b2f4a"; }
+  else if (!epochs) { st.textContent = "Ready — press ▶ Train"; st.style.color = "#3b2f4a"; }
+  else if (last === 0) { st.textContent = `✅ Split perfectly in ${epochs} epoch${epochs > 1 ? "s" : ""}!`; st.style.color = "#18a06c"; running = false; $("#train").textContent = "▶ Train"; }
+  else if (epochs >= 200) { st.textContent = `❌ Still ${last} mistakes after ${epochs} epochs — probably no straight line can split these dots`; st.style.color = "#e0475d"; }
+  else { st.textContent = `learning… ${last} mistakes last epoch`; st.style.color = "#3b2f4a"; }
+}
+let tick = 0;
+function loop() { if (running && ++tick % 6 === 0) { epoch(); if (epochs >= 400) { running = false; $("#train").textContent = "▶ Train"; } } draw(); requestAnimationFrame(loop); }
+function forget() { w = [0, 0]; b = 0; epochs = 0; mistakes = []; }
+function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) * 0.12; }
+cv.onclick = (e) => { const r = cv.getBoundingClientRect(); pts.push([(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height, color]); forget(); };
+const pick = (c) => { color = c; $("#pickR").classList.toggle("on", c === 0); $("#pickB").classList.toggle("on", c === 1); };
+$("#pickR").onclick = () => pick(0); $("#pickB").onclick = () => pick(1);
+$("#blobs").onclick = () => { pts = []; for (let i = 0; i < 25; i++) { pts.push([0.3 + gauss(), 0.3 + gauss(), 0], [0.72 + gauss(), 0.72 + gauss(), 1]); } forget(); };
+$("#xor").onclick = () => { pts = []; for (const [cx, cy, t] of [[0.25, 0.25, 0], [0.75, 0.75, 0], [0.25, 0.75, 1], [0.75, 0.25, 1]]) for (let i = 0; i < 12; i++) pts.push([cx + gauss() * 0.6, cy + gauss() * 0.6, t]); forget(); };
+$("#clear").onclick = () => { pts = []; forget(); };
+$("#train").onclick = () => { running = !running; $("#train").textContent = running ? "⏸ Pause" : "▶ Train"; };
+$("#epoch").onclick = epoch; $("#reset").onclick = forget;
+$("#blobs").onclick(); loop();
+</script>
+</body>
+</html>
